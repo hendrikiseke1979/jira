@@ -40,11 +40,10 @@ func main() {
 		figtree.WithConfigDir(configDir),
 	)
 
-	if err := os.MkdirAll(filepath.Join(jiracli.Homedir(), configDir), 0755); err != nil {
-		log.Errorf("%s", err)
-		panic(jiracli.Exit{Code: 1})
-	}
-
+	// Directories needed for the config/cookie files are created lazily
+	// by figtree/oreo when they are actually written to, so there is no
+	// need to create them eagerly on every invocation (e.g. during
+	// --completion-bash, which never touches either file).
 	o := oreo.New().WithCookieFile(filepath.Join(jiracli.Homedir(), configDir, "cookies.js")).WithLogger(&oreoLogger{log})
 
 	jiracmd.RegisterAllCommands()
