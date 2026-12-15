@@ -22,6 +22,7 @@ import (
 	"github.com/mgutz/ansi"
 	wordwrap "github.com/mitchellh/go-wordwrap"
 	"github.com/olekukonko/tablewriter"
+	"github.com/olekukonko/tablewriter/tw"
 	"golang.org/x/crypto/ssh/terminal"
 )
 
@@ -259,12 +260,12 @@ func RunTemplate(templateName string, data interface{}, out io.Writer) error {
 	}
 
 	table := tablewriter.NewWriter(out)
-	table.SetAutoFormatHeaders(false)
+	table.Options(tablewriter.WithHeaderAutoFormat(tw.Off))
 	headers := []string{}
 	cells := [][]string{}
 	tmpl, err := TemplateProcessor().Funcs(map[string]interface{}{
 		"defaultColWidth": func(cw int) string {
-			table.SetColWidth(cw)
+			table.Options(tablewriter.WithColumnMax(cw))
 			return ""
 		},
 		"headers": func(titles ...string) string {
@@ -291,9 +292,15 @@ func RunTemplate(templateName string, data interface{}, out io.Writer) error {
 		return err
 	}
 	if len(headers) > 0 || len(cells) > 0 {
-		table.SetHeader(headers)
-		table.AppendBulk(cells)
-		table.Render()
+		if len(headers) > 0 {
+			table.Header(headers)
+		}
+		if err := table.Bulk(cells); err != nil {
+			return err
+		}
+		if err := table.Render(); err != nil {
+			return err
+		}
 	}
 
 	return nil
